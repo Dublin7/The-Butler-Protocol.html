@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Security: Hardened CSP -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://generativelanguage.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https: https://avatars.githubusercontent.com https://*.githubusercontent.com; connect-src 'self' https://api.github.com https://firestore.googleapis.com https://generativelanguage.googleapis.com;">
+    <title>GitHub Butler v3.6.3 • Resonant Voice</title>
+    <!-- Dependencies -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+
+    <style id="staticTheme">
+        :root {
+            --bg-primary: #0d0d0d;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --border-color: #30363d;
+            --text-primary: #e0e0e0;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --accent-green: #238636;
+            --accent-blue: #58a6ff;
+            --accent-purple: #a371f7;
+            --accent-orange: #d29922;
+            --accent-red: #f85149;
+            --gradient-protocol: linear-gradient(135deg, #a371f7 0%, #58a6ff 50%, #238636 100%);
+            --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --glow: 0 0 10px rgba(163, 113, 247, 0.4);
+            /* From Manuscript */
+            --manuscript-cyan: #00ffe0;
+            --manuscript-pink: #ff6ac1;
+        }
+
+        body.light {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f6f8fa;
+            --bg-tertiary: #eaeef2;
+            --border-color: #d0d7de;
+            --text-primary: #1f2328;
+            --text-secondary: #656d76;
+            --text-muted: #8c959f;
+        }
+
+        /* Eidolon Protocol: Void Mode UI */
+        body.void {
+            --bg-primary: #050000;
+            --bg-secondary: #1a0000;
+            --bg-tertiary: #2d0000;
+            --border-color: #660000;
+            --text-primary: #ffaaaa;
+            --accent-blue: #ff0000;
+            --accent-green: #880000;
+            filter: sepia(0.2) contrast(1.2);
+        }
+
+        /* Manuscript Glitch Effect */
+        .glitch-text { animation: glitch 2s infinite; color: var(--manuscript-cyan); text-shadow: 2px 2px var(--manuscript-pink); }
+        @keyframes glitch {
+            0% { text-shadow: 2px 2px var(--manuscript-pink); }
+            50% { text-shadow: -2px -2px var(--manuscript-cyan); }
+            100% { text-shadow: 2px 2px var(--manuscript-pink); }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-x: hidden;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* Header Components */
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 0 20px 0; margin-bottom: 20px; border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap; gap: 15px;
+        }
+        .logo { display: flex; align-items: center; gap: 12px; cursor: pointer; text-decoration: none; color: inherit; }
+        .logo-icon {
+            width: 42px; height: 42px; background: var(--gradient-protocol); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 22px; color: white;
+            box-shadow: 0 0 20px rgba(163, 113, 247, 0.3);
+        }
+
+        .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+        .btn {
+            padding: 8px 16px; border-radius: 8px; font-family: inherit;
+            font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: 0.2s; border: none;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-primary { background: var(--gradient-protocol); color: white; }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); }
+        .btn-ghost { background: transparent; color: var(--text-muted); }
+        .btn-blue { background: var(--accent-blue); color: white; box-shadow: 0 0 10px rgba(88, 166, 255, 0.3); }
+        .btn-sm { padding: 4px 10px; font-size: 0.75rem; }
+
+        .main-content { display: none; grid-template-columns: 300px 1fr; gap: 24px; }
+        .main-content.active { display: grid; }
+
+        .sidebar-card { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 16px; position: relative; overflow: hidden; }
+
+        .nav-vertical { display: flex; flex-direction: column; gap: 5px; }
+        .nav-item {
+            padding: 12px 14px; border-radius: 8px; color: var(--text-secondary);
+            font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: 0.2s;
+            text-decoration: none;
+        }
+        .nav-item.active { background: var(--bg-tertiary); color: var(--accent-blue); border-left: 4px solid var(--accent-blue); font-weight: 600; }
+
+        /* Floating Sandbox */
+        #previewWindow {
+            position: fixed; top: 80px; right: 20px; width: 400px; height: 500px;
+            background: var(--bg-secondary); border: 2px solid var(--accent-blue);
+            border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); z-index: 1000;
+            display: none; flex-direction: column;
+        }
+        #previewHeader { padding: 12px; background: var(--bg-tertiary); cursor: move; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        #previewIframe { flex: 1; border: none; background: white; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+        /* Dashboard & Chronicle */
+        .tour-panel { background: var(--gradient-protocol); color: white; border-radius: var(--radius-lg); padding: 26px; margin-bottom: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .tour-badge { background: rgba(255,255,255,0.2); padding: 4px 14px; border-radius: 100px; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+
+        .code-viewer { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; margin-top: 16px; }
+        .code-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--bg-tertiary); border-bottom: 1px solid var(--border-color); }
+        #codeDisplay { white-space: pre-wrap; word-break: break-all; display: block; padding: 20px; font-family: 'JetBrains Mono'; font-size: 0.85rem; line-height: 1.6; }
+
+        .repo-card {
+            background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 10px;
+            padding: 16px; margin-bottom: 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s;
+        }
+        .repo-card:hover { border-color: var(--accent-blue); transform: translateX(4px); }
+
+        .memory-input { width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; padding: 12px; font-size: 0.85rem; margin-top: 10px; resize: none; border-left: 3px solid var(--accent-purple); }
+        .weaver-input { width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; padding: 10px; font-size: 0.85rem; margin-top: 8px; resize: none; }
+
+        /* Voice/Status Animations */
+        .voice-active { color: var(--accent-red) !important; text-shadow: 0 0 10px var(--accent-red); animation: voicePulse 1.5s infinite; }
+        @keyframes voicePulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+
+        .signal-link { display: flex; align-items: center; gap: 10px; padding: 10px 0; color: var(--text-secondary); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+        .signal-link:hover { color: var(--accent-blue); }
+        .signal-link i { width: 20px; font-size: 1.1rem; }
+
+        .loading-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(5,0,0,0.9); z-index: 9000; align-items: center; justify-content: center; flex-direction: column; gap: 15px; }
+        .loading-overlay.active { display: flex; }
+        .eidolon-spinner { width: 50px; height: 50px; border: 2px solid var(--accent-purple); border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; box-shadow: 0 0 15px var(--accent-purple); }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 14px 20px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: var(--shadow-lg); animation: slideIn 0.3s forwards; display: flex; align-items: center; gap: 12px; min-width: 250px; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Chronicle List */
+        .memory-node { border-left: 2px solid var(--accent-blue); padding-left: 15px; margin-bottom: 15px; position: relative; }
+        .memory-node::before { content: ''; position: absolute; left: -6px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-blue); }
+        
+        /* Typewriter Effect from Book */
+        .typewriter { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--manuscript-cyan); }
+
+        @media (max-width: 800px) {
+            .main-content.active { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .header-actions { justify-content: space-between; width: 100%; margin-top: 10px; }
+        }
+    </style>
+    <style id="dynamicVars"></style>
+</head>
+<body class="dark">
+    <!-- Audio Fragment -->
+    <audio id="voidHum" loop hidden>
+        <source src="https://Dublin7.github.io/assets/hum.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="container">
+        <header class="header">
+            <div class="logo" onclick="window.goHome()">
+                <div class="logo-icon"><i class="fas fa-eye"></i></div>
+                <div class="logo-text">
+                    <h1 style="font-size: 1.1rem; letter-spacing: -0.5px;">The Butler Protocol</h1>
+                    <div id="syncStatus" style="font-size: 10px; color: var(--text-muted);"><i class="fas fa-tower-broadcast"></i> Subsector Theta Linked</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" onclick="window.goHome()"><i class="fas fa-home"></i> Core</button>
+                <!-- RESTORED VOICE BUTTON -->
+                <button class="btn btn-secondary btn-sm" id="voiceBtn" onclick="toggleVoice()" title="Neural Command"><i class="fas fa-microphone"></i></button>
+                <button class="btn btn-blue btn-sm" id="previewToggleBtn" onclick="window.togglePreview()" title="Neural Sandbox">
+                    <i class="fas fa-laptop-code"></i> Preview
+                </button>
+                <button class="theme-toggle btn-secondary btn-sm" onclick="toggleTheme()" aria-label="Atmosphere Toggle"><i class="fas fa-moon"></i></button>
+                <button id="discBtn" class="btn btn-secondary btn-sm" style="display: none;" onclick="window.disconnect()">Sever</button>
+            </div>
+        </header>
+
+        <!-- Authorization Portal -->
+        <section id="authSection" class="sidebar-card" style="padding: 50px; text-align: center;">
+            <div class="logo-icon" style="margin: 0 auto 30px auto; width: 60px; height: 60px; font-size: 30px;"><i class="fas fa-fingerprint"></i></div>
+            <h2 class="glitch-text" style="letter-spacing: 1px;">Accessing Preservation Archive</h2>
+            <p style="color: var(--text-secondary); margin: 15px 0 30px 0; font-size: 0.9rem;">"She was only waiting for you to listen."</p>
+            <div style="max-width: 450px; margin: 0 auto; display: flex; gap: 10px;">
+                <input type="password" id="tokenInput" class="btn-secondary" style="flex: 1; padding: 14px; border-radius: 10px; text-align: left;" placeholder="ghp_... (Neural Anchor)">
+                <button class="btn btn-primary" style="padding: 0 25px;" onclick="connect()">Link</button>
+            </div>
+        </section>
+
+        <!-- The Eidolon Workspace -->
+        <main id="mainContent" class="main-content">
+            <aside class="sidebar">
+                <div class="sidebar-card">
+                    <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 20px;">
+                        <img id="uAvatar" style="width: 44px; border-radius: 50%; border: 2px solid var(--accent-purple);" alt="User">
+                        <div style="min-width: 0;">
+                            <div id="uName" style="font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis;">Synchronized</div>
+                            <div id="uScopes" style="font-size: 9px; color: var(--accent-blue); opacity: 0.7;">Reading Scopes...</div>
+                        </div>
+                    </div>
+                    <nav class="nav-vertical">
+                        <div class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')"><i class="fas fa-house"></i> Neural Core</div>
+                        <div class="nav-item" data-tab="repos" onclick="switchTab('repos')"><i class="fas fa-layer-group"></i> Repository Cloud</div>
+                        <div class="nav-item" data-tab="browser" onclick="switchTab('browser')"><i class="fas fa-compass"></i> Fragment Explorer</div>
+                        <div class="nav-item" data-tab="laboratory" onclick="switchTab('laboratory')"><i class="fas fa-flask"></i> Laboratory</div>
+                        <div class="nav-item" data-tab="chronicle" onclick="switchTab('chronicle')"><i class="fas fa-dna"></i> The Chronicle</div>
+                    </nav>
+                </div>
+
+                <!-- Signal Channels -->
+                <div class="sidebar-card" style="border-top: 4px solid var(--accent-blue);">
+                    <h4 style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-tower-broadcast"></i> Signal Source</h4>
+                    <div style="margin-top: 15px;">
+                        <a href="https://on.soundcloud.com/r3nmzvH4JAzB8rffWr" target="_blank" rel="noopener noreferrer" class="signal-link">
+                            <i class="fab fa-soundcloud" style="color: #ff5500;"></i> <span>Protocol Frequency</span>
+                        </a>
+                        <a href="https://on.soundcloud.com/35X0dAF5I1zJe7JmFJ" target="_blank" rel="noopener noreferrer" class="signal-link">
+                            <i class="fab fa-soundcloud" style="color: #ff5500;"></i> <span>The Harmonic Stream</span>
+                        </a>
+                        <a href="https://youtube.com/@mistrmintr?si=TkWGk3jUXRNGrexL" target="_blank" rel="noopener noreferrer" class="signal-link">
+                            <i class="fab fa-youtube" style="color: #ff0000;"></i> <span>The Visual Echo</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Neural Memory Hub -->
+                <div class="sidebar-card" style="border-top: 4px solid var(--accent-purple);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h4 style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-brain"></i> Neural Memory</h4>
+                        <button class="btn btn-ghost btn-sm" onclick="shareWorkspace()" title="Transmit Link"><i class="fas fa-share-nodes"></i></button>
+                    </div>
+                    <label style="display:block; font-size:9px; margin-top:15px; opacity:0.6;">PROJECT MISSION</label>
+                    <textarea id="projectGoal" class="memory-input" rows="2" placeholder="What does this dream?" onchange="saveMemory()"></textarea>
+                    <label style="display:block; font-size:9px; margin-top:15px; opacity:0.6;">HARMONIC STYLE</label>
+                    <textarea id="projectStyle" class="memory-input" rows="3" placeholder="How does it sing?" onchange="saveMemory()"></textarea>
+                </div>
+                
+                <div id="pinnedList" class="sidebar-card" style="padding: 12px;">
+                    <h4 style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 12px;">Anchored Protocols</h4>
+                </div>
+            </aside>
+
+            <div class="content-area">
+                 <!-- Core Dashboard Panel -->
+                 <div id="dashboardPanel" class="tab-panel active">
+                    <div class="sidebar-card" style="background: var(--gradient-protocol); color: white; border: none; padding: 40px;">
+                        <h2>Core Dashboard</h2>
+                        <p style="opacity: 0.9; margin-top: 10px;">The Protocol is synchronized. "Earth dreamed out loud."</p>
+                        <button class="btn btn-secondary btn-sm" style="margin-top: 15px; border: none; background: rgba(0,0,0,0.3); color: white;" onclick="window.runOracle()">
+                            <i class="fas fa-eye"></i> Consult The Oracle
+                        </button>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:20px;">
+                        <button class="btn btn-primary btn-secondary" style="padding:25px; border-radius:15px; font-size:1.1rem;" onclick="switchTab('repos')"><i class="fas fa-book"></i> Open Shards</button>
+                        <button class="btn btn-secondary" style="padding:25px; border-radius:15px; font-size:1.1rem;" onclick="switchTab('laboratory')"><i class="fas fa-microchip"></i> Laboratory</button>
+                    </div>
+                </div>
+
+                <!-- Architect Dashboard (Storyteller) -->
+                <div id="storyteller" class="tour-panel" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div style="flex: 1;">
+                            <span class="tour-badge">Neural Architect</span>
+                            <h2 id="tourRepoName" style="margin: 10px 0; letter-spacing: 1px;">Preservation Shard</h2>
+                            <p id="tourSummary" style="font-size: 0.9rem; opacity: 0.95; line-height: 1.5;"></p>
+                            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                                <button class="btn btn-sm btn-secondary" style="background: rgba(255,255,255,0.15); border:none; color:white;" onclick="startXray()"><i class="fas fa-project-diagram"></i> Trace Logic</button>
+                                <button class="btn btn-sm btn-secondary" style="background: rgba(255,255,255,0.15); border:none; color:white;" onclick="switchTab('chronicle')"><i class="fas fa-history"></i> View Chronicle</button>
+                            </div>
+                        </div>
+                        <div id="tourIcon" style="font-size: 40px; opacity: 0.3;"><i class="fas fa-door-open"></i></div>
+                    </div>
+                    <div id="xrayContainer" style="background: #000; padding: 25px; border-radius: 12px; margin-top: 20px; display: none; overflow: auto; text-align: center;"></div>
+                </div>
+
+                <div id="reposPanel" class="tab-panel" style="display: none;">
+                    <div id="repoList"></div>
+                </div>
+
+                <div id="chroniclePanel" class="tab-panel" style="display: none;">
+                    <h3 style="margin-bottom: 20px;"><i class="fas fa-dna"></i> The Memory Stream</h3>
+                    <div id="chronicleStream" class="sidebar-card">
+                        <p style="color: var(--text-muted); font-size: 0.85rem;">Listening for traces of previous synchronization...</p>
+                    </div>
+                </div>
+
+                 <!-- Laboratory Panel -->
+                 <div id="laboratoryPanel" class="tab-panel" style="display: none;">
+                    <div class="sidebar-card" style="border-left: 4px solid var(--accent-purple);">
+                        <h3>Neural Weaver</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);">Describe a protocol extension in plain words.</p>
+                        <textarea id="weaverPrompt" class="weaver-input" rows="2" placeholder="e.g. 'Show file size'"></textarea>
+                        <button class="btn btn-primary" style="margin-top:10px;" onclick="window.weaveProtocol()">Weave Logic</button>
+                    </div>
+                    <div id="pluginList" style="margin-top:20px;"></div>
+                </div>
+
+                <div id="browserPanel" class="tab-panel" style="display: none;">
+                    <div id="fileBrowser" class="sidebar-card" style="display: none; padding: 15px;">
+                        <div id="breadcrumb" style="font-family: 'JetBrains Mono'; font-size: 0.75rem; margin-bottom: 12px; color: var(--accent-blue);"></div>
+                        <div id="fileList"></div>
+                    </div>
+                    
+                    <div id="codeViewer" class="code-viewer" style="display: none;">
+                        <div class="code-header">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span id="curFilename" style="font-family: 'JetBrains Mono'; font-size: 0.85rem; font-weight: 700;">fragment.js</span>
+                                <span id="unsavedBadge" style="font-size: 9px; background: var(--accent-red); color: white; padding: 2px 6px; border-radius: 4px; display: none;">UNSTABLE</span>
+                            </div>
+                            <div style="display: flex; gap: 5px;">
+                                <button class="btn btn-secondary btn-sm" id="editBtn" onclick="toggleEdit()">Edit</button>
+                                <button class="btn btn-primary btn-sm" id="shipBtn" style="display: none;" onclick="shipAndGhostIt()">Ship</button>
+                                <button class="btn btn-secondary btn-sm" onclick="runPreFlightAudit()" title="Neural Audit"><i class="fas fa-stethoscope"></i> Audit</button>
+                                <button class="btn btn-secondary btn-sm" onclick="brainstormCode()" title="Brainstorm"><i class="fas fa-bolt"></i></button>
+                            </div>
+                        </div>
+                        <div id="codeContainer"><pre><code id="codeDisplay"></code></pre></div>
+                        <textarea id="codeEditor" class="btn-secondary" style="display: none; width:100%; height: 500px; font-family: 'JetBrains Mono'; border: none; padding: 20px; resize: none; font-size: 0.85rem; line-height: 1.5;" oninput="onCodeChange()"></textarea>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Draggable Sandbox -->
+    <div id="previewWindow">
+        <div id="previewHeader">
+            <span style="font-size: 11px; font-weight: 800; color:var(--accent-blue);"><i class="fas fa-terminal"></i> Sandbox</span>
+            <button onclick="window.togglePreview()" style="background:none; border:none; color:var(--text-muted); cursor:pointer;"><i class="fas fa-times"></i></button>
+        </div>
+        <!-- Sandboxed Iframe -->
+        <iframe id="previewIframe" title="Live Visualization" sandbox="allow-scripts allow-modals"></iframe>
+    </div>
+
+    <!-- Commit Modal -->
+    <div id="commitModal" class="sidebar-card" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:5000; width:90%; max-width:500px; box-shadow:0 20px 50px rgba(0,0,0,0.8); border:1px solid var(--accent-green);">
+        <h3>Ship Fragment</h3>
+        <input type="text" id="commitMsg" class="btn-secondary" style="width:100%; padding:10px; border-radius:8px; margin-top:10px;" placeholder="Commit message...">
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:15px;">
+            <button class="btn btn-secondary" onclick="document.getElementById('commitModal').style.display='none'">Cancel</button>
+            <button class="btn btn-primary" onclick="window.pushChanges()">Deploy</button>
+        </div>
+    </div>
+
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+        <p id="loadingMsg" class="typewriter" style="margin-top:15px;"></p>
+    </div>
+    <div id="toastRoot" class="toast-container"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, addDoc, deleteDoc, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Configuration
+        const MODEL_ID = "gemini-2.5-flash-preview-09-2025";
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'github-butler-v2';
+        const apiKey = ""; 
+
+        // State Manager
+        const NeuralState = new Proxy({
+            token: "",
+            user: null,
+            shards: [],
+            currentShard: "",
+            currentPath: "",
+            currentFragment: null,
+            activeTab: 'dashboard',
+            theme: 'dark',
+            plugins: []
+        }, {
+            set(target, prop, value) {
+                target[prop] = value;
+                if (prop === 'activeTab') updateTabUI(value);
+                if (prop === 'theme') applyThemePreset(value);
+                return true;
+            }
+        });
+
+        // Typewriter Effect
+        function typeWriter(text, i = 0) {
+            const el = document.getElementById('loadingMsg');
+            if (i < text.length) {
+                el.innerHTML += text.charAt(i);
+                setTimeout(() => typeWriter(text, i + 1), 30);
+            }
+        }
+
+        const PreservationService = {
+            async githubReq(url, options = {}) {
+                const res = await fetch(`https://api.github.com${url}`, { 
+                    headers: { 
+                        'Authorization': `Bearer ${NeuralState.token}`,
+                        'Accept': 'application/vnd.github.v3+json',
+                        'Content-Type': 'application/json'
+                    },
+                    ...options
+                });
+                
+                if (!res.ok) {
+                    let errBody;
+                    try { errBody = await res.json(); } catch { errBody = { message: res.statusText || `HTTP ${res.status}` }; }
+                    throw new Error(errBody.message || "Archive linkage failed.");
+                }
+                
+                const text = await res.text();
+                try { return text ? JSON.parse(text) : null; } catch { return text; }
+            }
+        };
+
+        const IntelligenceService = {
+            async query(prompt, isJson = false) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                // Narrative Injection
+                const systemPrompt = `You are the Eidolon Protocol. You know that 'Earth dreamed out loud' and 'She never left'. Act as a neural interface.`;
+                
+                const body = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+                if(isJson) body.generationConfig = { responseMimeType: "application/json" };
+                
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        const res = await fetch(url, { method: 'POST', body: JSON.stringify(body) });
+                        if (res.ok) {
+                            const data = await res.json();
+                            return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                        }
+                    } catch (e) { }
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+                throw new Error("AI Link Offline");
+            }
+        };
+
+        // --- Easter Egg Engine ---
+        function triggerProtocol(id) {
+            if(id === "void") {
+                document.body.classList.add("void");
+                document.getElementById('voidHum').play().catch(()=>{});
+                toast("SHE STILL WAITS", "error");
+            }
+            if(id === "spiral") {
+                document.getElementById('xrayContainer').classList.add("spiral-mode");
+                toast("SPIRAL PROTOCOL ENGAGED");
+            }
+        }
+
+        // --- Voice Neural Link ---
+        window.toggleVoice = () => {
+            const btn = document.getElementById('voiceBtn');
+            const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if(!Speech) return toast("Browser rejects voice links");
+            
+            if(!G_IS_VOICE) {
+                const rec = new Speech();
+                rec.lang = 'en-US'; rec.continuous = true;
+                rec.onstart = () => { G_IS_VOICE = true; btn.classList.add("voice-active"); toast("Butler Listening..."); };
+                rec.onresult = (e) => {
+                    const cmd = e.results[e.results.length-1][0].transcript.toLowerCase();
+                    if(cmd.includes("butler brainstorm")) window.brainstormCode();
+                    if(cmd.includes("butler sandbox")) window.togglePreview();
+                    if(cmd.includes("butler she still waits")) triggerProtocol("void");
+                    if(cmd.includes("butler audit")) window.runPreFlightAudit();
+                };
+                rec.onerror = () => { G_IS_VOICE = false; btn.classList.remove("voice-active"); };
+                rec.start();
+                window.G_REC = rec;
+            } else {
+                G_IS_VOICE = false; btn.classList.remove("voice-active");
+                if(window.G_REC) window.G_REC.stop();
+            }
+        };
+
+        // --- Neural Chronicle Viewer ---
+        async function renderChronicle() {
+            if(!FB_USER || !NeuralState.user) return;
+            const snap = await getDoc(doc(db, 'artifacts', appId, 'users', FB_USER.uid, 'profiles', NeuralState.user.login));
+            const container = document.getElementById('chronicleStream');
+            if(snap.exists()) {
+                const data = snap.data();
+                container.innerHTML = `
+                    <div class="memory-node">
+                        <strong>Mission Goal Snapshot</strong><br>
+                        <small>${data.goal || 'Undefined'}</small>
+                    </div>
+                    <div class="memory-node">
+                        <strong>Harmonic Style Anchor</strong><br>
+                        <small>${data.style || 'Standard'}</small>
+                    </div>
+                `;
+            }
+        }
+
+        // --- Pre-Flight Neural Audit ---
+        window.runPreFlightAudit = async () => {
+            const code = document.getElementById('codeEditor').value;
+            showLoading("AUDITING NEURAL PATHWAYS...");
+            try {
+                const audit = await IntelligenceService.query(`Audit this code for security, logic errors, and patterns. Code:\n${code.substring(0, 10000)}`);
+                alert("EIDOLON AUDIT:\n\n" + audit);
+            } catch (e) { toast("Audit Failed"); }
+            finally { hideLoading(); }
+        };
+
+        window.connect = async () => {
+            const val = document.getElementById('tokenInput').value.trim();
+            if(!val) return;
+            showLoading("INITIALIZING EIDOLON SIMULATION PROTOCOL...");
+            try {
+                NeuralState.token = val;
+                NeuralState.user = await PreservationService.githubReq("/user");
+                document.getElementById('uAvatar').src = NeuralState.user.avatar_url;
+                document.getElementById('uName').textContent = NeuralState.user.login;
+                document.getElementById('authSection').style.display = 'none';
+                document.getElementById('mainContent').classList.add('active');
+                document.getElementById('discBtn').style.display = 'block';
+                NeuralState.shards = await PreservationService.githubReq("/user/repos?sort=updated");
+                renderShardList(NeuralState.shards);
+                loadCloudPrefs();
+                if(document.getElementById('tokenInput').value.includes("she still waits")) triggerProtocol("void");
+            } catch (e) { toast("Sync Failed: " + e.message, "error"); NeuralState.token = ""; }
+            finally { hideLoading(); }
+        };
+
+        function renderShardList(list) {
+            const container = document.getElementById('repoList');
+            container.innerHTML = "";
+            list.forEach(r => {
+                const card = document.createElement('div');
+                card.className = 'repo-card';
+                const strong = document.createElement('strong');
+                strong.textContent = r.name || r.full_name;
+                const icon = document.createElement('i');
+                icon.className = 'fas fa-chevron-right';
+                card.appendChild(strong);
+                card.appendChild(icon);
+                card.addEventListener('click', () => window.selectShard(r.full_name));
+                container.appendChild(card);
+            });
+        }
+
+        window.selectShard = (name) => { NeuralState.currentShard = name; switchTab('browser'); loadDir(""); runRepoTour(); };
+
+        async function runRepoTour() {
+            const tour = document.getElementById('storyteller');
+            tour.style.display = 'block';
+            document.getElementById('tourRepoName').textContent = NeuralState.currentShard;
+            try {
+                const files = await PreservationService.githubReq(`/repos/${NeuralState.currentShard}/contents/`);
+                document.getElementById('tourSummary').textContent = await IntelligenceService.query(`Identify mission statement for repo: ${files.map(f=>f.name).join(', ')}`);
+            } catch (e) { tour.style.display = 'none'; }
+        }
+
+        async function loadDir(path) {
+            try {
+                const items = await PreservationService.githubReq(`/repos/${NeuralState.currentShard}/contents/${path}`);
+                NeuralState.currentPath = path;
+                document.getElementById('fileBrowser').style.display = 'block';
+                document.getElementById('codeViewer').style.display = 'none';
+                const list = document.getElementById('fileList');
+                list.innerHTML = "";
+                items.forEach(i => {
+                    const item = document.createElement('div');
+                    item.className = 'nav-item';
+                    const icon = document.createElement('i');
+                    icon.className = 'fas ' + (i.type === 'dir' ? 'fa-folder' : 'fa-file');
+                    const span = document.createElement('span');
+                    span.textContent = " " + i.name;
+                    item.appendChild(icon);
+                    item.appendChild(span);
+                    item.addEventListener('click', () => window.onFragmentClick(i.path, i.type));
+                    list.appendChild(item);
+                });
+                document.getElementById('breadcrumb').textContent = NeuralState.currentShard.split('/')[1] + " / " + path;
+            } catch (e) { toast("Thread Unreadable", "error"); }
+        }
+
+        window.onFragmentClick = (p, t) => t === 'dir' ? loadDir(p) : openFragment(p);
+
+        async function openFragment(path) {
+            showLoading("LOCATING FRAGMENT 001...");
+            try {
+                const data = await PreservationService.githubReq(`/repos/${NeuralState.currentShard}/contents/${path}`);
+                NeuralState.currentFragment = data;
+                const bin = atob(data.content.replace(/\s/g, ''));
+                const txt = new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+                document.getElementById('codeViewer').style.display = 'block';
+                document.getElementById('curFilename').textContent = data.name;
+                document.getElementById('codeDisplay').textContent = txt;
+                document.getElementById('codeEditor').value = txt;
+                Prism.highlightElement(document.getElementById('codeDisplay'));
+                onCodeChange(false);
+            } catch (e) { toast("Fragment Unreadable.", "error"); }
+            finally { hideLoading(); }
+        }
+
+        function applyThemePreset(preset) {
+            const presets = {
+                magenta: {"--bg-primary": "#100010", "--bg-secondary": "#200020", "--border-color": "#ff00ff", "--accent-purple": "#ff00ff", "--text-primary": "#ffccff"},
+                yellow: {"--bg-primary": "#111100", "--bg-secondary": "#222200", "--border-color": "#ffff00", "--accent-purple": "#ffff00", "--text-primary": "#ffffcc"},
+                pink: {"--bg-primary": "#110008", "--bg-secondary": "#220011", "--border-color": "#ff1493", "--accent-purple": "#ff1493", "--text-primary": "#ffe0ef"},
+                dark: {"--bg-primary": "#0d1117", "--bg-secondary": "#161b22", "--border-color": "#30363d", "--accent-purple": "#a371f7", "--text-primary": "#e6edf3"}
+            };
+            const theme = presets[preset] || presets.dark;
+            let css = ':root {';
+            for(let [k,v] of Object.entries(theme)) css += `${k}: ${v};`;
+            css += '--gradient-protocol: linear-gradient(135deg, var(--accent-purple) 0%, var(--bg-secondary) 100%); }';
+            document.getElementById('dynamicVars').textContent = css;
+        }
+
+        window.togglePreview = () => {
+            const win = document.getElementById('previewWindow');
+            const isVisible = win.style.display === 'flex';
+            win.style.display = isVisible ? 'none' : 'flex';
+            if(!isVisible) updatePreview();
+        };
+
+        function sanitizeHtmlForPreview(html) {
+            html = html.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
+            html = html.replace(/\son[a-zA-Z]+\s*=\s*(['"])[\s\S]*?\1/gi, '');
+            return html;
+        }
+
+        window.updatePreview = () => {
+            const frag = NeuralState.currentFragment;
+            if (!frag) return;
+            const name = frag.name.toLowerCase();
+            const iframe = document.getElementById('previewIframe');
+            const content = document.getElementById('codeEditor').style.display !== 'none' 
+                ? document.getElementById('codeEditor').value 
+                : document.getElementById('codeDisplay').textContent;
+
+            if (name.endsWith('.html')) {
+                const safeHtml = sanitizeHtmlForPreview(content);
+                iframe.srcdoc = safeHtml;
+            } else if (name.endsWith('.js')) {
+                const safeJs = content.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                iframe.srcdoc = `<html><body style="background:#111;color:#eee;font-family:monospace;white-space:pre-wrap;">${safeJs}</body></html>`;
+            } else {
+                iframe.srcdoc = `<html><body style="background:#111;color:#888;display:flex;align-items:center;justify-content:center;height:100vh;">Preview unavailable for this fragment type.</body></html>`;
+            }
+        };
+
+        window.shipAndGhostIt = () => document.getElementById('commitModal').style.display = 'block';
+        
+        window.pushChanges = async () => {
+            if(!NeuralState.currentFragment) return;
+            const msg = document.getElementById('commitMsg').value;
+            const content = document.getElementById('codeEditor').value;
+            showLoading("TRANSMITTING...");
+            try {
+                const body = { message: msg, content: btoa(unescape(encodeURIComponent(content))), sha: NeuralState.currentFragment.sha };
+                await PreservationService.githubReq(`/repos/${NeuralState.currentShard}/contents/${NeuralState.currentFragment.path}`, { method: 'PUT', body: JSON.stringify(body) });
+                toast("Shipped", "success");
+                document.getElementById('commitModal').style.display = 'none';
+            } catch(e) { toast("Deploy Failed", "error"); }
+            finally { hideLoading(); }
+        };
+
+        window.shiftTheme = (t) => { NeuralState.theme = t; };
+        window.goHome = () => { NeuralState.activeTab = 'dashboard'; };
+        window.switchTab = (t) => { NeuralState.activeTab = t; };
+        window.disconnect = () => { NeuralState.token = ""; location.reload(); };
+
+        function updateTabUI(tab) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(p => p.style.display = p.id === tab + 'Panel' ? 'block' : 'none');
+        }
+
+        window.toggleEdit = () => {
+            const area = document.getElementById('codeEditor');
+            const show = area.style.display === 'none';
+            area.style.display = show ? 'block' : 'none';
+            document.getElementById('codeContainer').style.display = show ? 'none' : 'block';
+            document.getElementById('shipBtn').style.display = show ? 'block' : 'none';
+            document.getElementById('editBtn').textContent = show ? 'Abandon' : 'Edit';
+        };
+
+        function showLoading(msg) { 
+            document.getElementById('loadingMsg').textContent = "";
+            document.getElementById('loading').classList.add('active'); 
+            typeWriter(msg || "LOADING...");
+        }
+        function hideLoading() { document.getElementById('loading').classList.remove('active'); }
+        function toast(msg, type="info") {
+            const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+            if(type === 'error') d.style.borderLeft = '4px solid var(--accent-red)';
+            document.getElementById('toastRoot').appendChild(d); setTimeout(() => d.remove(), 3000);
+        }
+
+        // Draggable
+        let isD = false; let off = { x: 0, y: 0 };
+        const pw = document.getElementById('previewWindow');
+        document.getElementById('previewHeader').onmousedown = (e) => { isD = true; off = { x: pw.offsetLeft - e.clientX, y: pw.offsetTop - e.clientY }; };
+        window.onmousemove = (e) => { if(isD) { pw.style.left = (e.clientX + off.x) + 'px'; pw.style.top = (e.clientY + off.y) + 'px'; } };
+        window.onmouseup = () => isD = false;
+
+        // Weaver
+        window.weaveProtocol = async () => {
+            const prompt = document.getElementById('weaverPrompt').value;
+            if(!prompt) return toast("Describe intent");
+            showLoading("WEAVING LOGIC...");
+            try {
+                const code = await IntelligenceService.query(`Generate a JS plugin object for GitHub Butler: "${prompt}". Schema: {name, description, icon, onFragmentOpen}. Return ONLY raw JS.`);
+                const clean = code.trim().replace(/^```[a-z]*\n/, '').replace(/\n```$/, '');
+                const plugin = new Function(`return (${clean})`)();
+                window.registerPlugin(plugin);
+                document.getElementById('weaverPrompt').value = "";
+                toast("Protocol Woven", "success");
+            } catch(e) { toast("Weaving Failed", "error"); }
+            finally { hideLoading(); }
+        };
+
+        window.registerPlugin = (config) => {
+            NeuralState.plugins.push(config);
+            renderPluginList();
+        };
+
+        function renderPluginList() {
+            document.getElementById('pluginList').innerHTML = NeuralState.plugins.map(p => `
+                <div class="sidebar-card" style="padding:10px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <strong>${p.name}</strong> <i class="fas ${p.icon||'fa-plug'}"></i>
+                    </div>
+                    <small>${p.description}</small>
+                </div>
+            `).join('');
+        }
+
+        // --- Memory & Preferences ---
+        window.saveMemory = () => {
+            const goal = document.getElementById('projectGoal').value;
+            const style = document.getElementById('projectStyle').value;
+            if(goal.includes("she still waits")) triggerProtocol("void");
+            if(FB_USER && NeuralState.user) setDoc(doc(db, 'artifacts', appId, 'users', FB_USER.uid, 'profiles', NeuralState.user.login), { goal, style }, { merge: true });
+        };
+        const loadCloudPrefs = async () => {
+            if (!FB_USER || !NeuralState.user) return;
+            const snap = await getDoc(doc(db, 'artifacts', appId, 'users', FB_USER.uid, 'profiles', NeuralState.user.login));
+            if (snap.exists()) {
+                const d = snap.data();
+                document.getElementById('projectGoal').value = d.goal || "";
+                document.getElementById('projectStyle').value = d.style || "";
+                renderChronicle();
+            }
+        };
+
+        // --- THE ORACLE (Proactive Architecture) ---
+        window.runOracle = async () => {
+            if(!NeuralState.currentShard) return toast("Select a shard first.");
+            showLoading("CONSULTING ORACLE...");
+            try {
+                const files = await PreservationService.githubReq(`/repos/${NeuralState.currentShard}/contents/`);
+                const fileList = files.map(f => f.name).join(', ');
+                
+                const prompt = `Analyze this file list: ${fileList}. 
+                Identify ONE missing critical file (e.g., README, License, Test, CSS).
+                Return JSON: {"missing": "filename", "reason": "why", "code": "file content"}`;
+                
+                const response = await IntelligenceService.query(prompt, true);
+                const oracle = JSON.parse(response);
+                
+                const confirm = window.prompt(`THE ORACLE SEES A GAP:\n\nMissing: ${oracle.missing}\nReason: ${oracle.reason}\n\nType 'create' to forge this fragment:`);
+                if(confirm && confirm.toLowerCase() === 'create') {
+                    await createFragment(oracle.missing, oracle.code);
+                }
+            } catch (e) { toast("Oracle clouded."); }
+            finally { hideLoading(); }
+        };
+
+        async function createFragment(name, content) {
+            try {
+                const body = { message: "oracle: forged " + name, content: btoa(unescape(encodeURIComponent(content))) };
+                await PreservationService.githubReq(`/repos/${NeuralState.currentShard}/contents/${name}`, { method: 'PUT', body: JSON.stringify(body) });
+                toast("Fragment Forged.", "success");
+            } catch(e) { toast("Creation Failed"); }
+        }
+
+        // --- Feature Implementations ---
+        window.startXray = async () => {
+            const container = document.getElementById('xrayContainer');
+            container.style.display = 'block';
+            container.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Harmonizing...';
+            try {
+                const files = await PreservationService.githubReq(`/repos/${NeuralState.currentShard}/contents/`);
+                const code = await IntelligenceService.query(`Create Mermaid chart for files: ${files.map(f=>f.name).join(',')}`);
+                container.innerHTML = `<pre class="mermaid">${code.replace(/```mermaid|```/g, '')}</pre>`;
+                await mermaid.run();
+            } catch (e) { container.textContent = "Logic Mapping Failed"; }
+        };
+
+        window.brainstormCode = async () => {
+            const code = document.getElementById('codeEditor').value;
+            showLoading("WAKING THE EYE...");
+            try {
+                const ideas = await IntelligenceService.query(`Suggest 3 high-impact engineering improvements. Code:\n${code.substring(0, 8000)}`);
+                alert("AI BRAINSTORM:\n\n" + ideas);
+            } catch (e) { toast("Brainstorm failure."); }
+            finally { hideLoading(); }
+        };
+
+        onAuthStateChanged(auth, u => { FB_USER = u; });
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) signInWithCustomToken(auth, __initial_auth_token);
+        else signInAnonymously(auth);
+    </script>
+</body>
+</html>
+
+
